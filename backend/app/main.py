@@ -45,22 +45,15 @@ def read_articles(q: str = Query("", max_length=160), offset: int = Query(0, ge=
         logger.warning("Article query failed (%s)", type(error).__name__)
         raise HTTPException(status_code=503, detail="News database is unavailable.") from error
 
-    predictions = {experiment: load_predictions(experiment) for experiment in EXPERIMENTS}
-    return {
-        "articles": [
-            {
-                **article,
-                "prediction": predictions["A"].get(article["article_id"]),
-                "experiments": {
-                    experiment: rows[article["article_id"]]
-                    for experiment, rows in predictions.items()
-                    if article["article_id"] in rows
-                },
+    for article in articles[:page_size]:
+        if "experiments" not in article:
+            article["experiments"] = {
+                experiment: prediction
+                for experiment in EXPERIMENTS
+                if (prediction := load_predictions(experiment).get(article["article_id"])) is not None
             }
-            for article in articles[:page_size]
-        ],
-        "has_more": len(articles) > page_size,
-    }
+        article["prediction"] = article["experiments"].get("A")
+    return {"articles": articles[:page_size], "has_more": len(articles) > page_size}
 
 @app.get("/")
 def read_root():

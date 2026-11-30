@@ -54,7 +54,7 @@ export function ExperimentResults({ article, names }) {
     <>
       <dl className="feature-values">
         <div><dt>Sentiment score (polarity)</dt><dd>{formatScore(article.sentiment_score)}</dd></div>
-        <div><dt>News weight</dt><dd>{formatScore(article.news_weight)}</dd></div>
+        <div><dt>{article.news_weight_label ?? 'News weight'}</dt><dd>{formatScore(article.news_weight)}</dd></div>
       </dl>
       <SoaChart rows={rows} />
       <div className="experiment-table-wrap">
