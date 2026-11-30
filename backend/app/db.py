@@ -16,10 +16,12 @@ def list_articles(search, offset, limit):
             LIMIT 1
         )
         SELECT n.id::text AS article_id, n.headline, n.summary, n.source,
-               n.url, n.symbols, n.created_at AS published_at
+               n.url, n.symbols, n.created_at AS published_at,
+               d.soa AS observed_soa, d.news_weight, p.sentiment_polarity AS sentiment_score
         FROM latest_build b
         JOIN v2.dataset_common_base d USING (build_id)
         JOIN public.news n ON n.id = d.article_id
+        LEFT JOIN v2.dataset_probability_based p USING (build_id, article_id)
         WHERE strpos(lower(n.headline), lower(%s)) > 0
         ORDER BY n.created_at DESC NULLS LAST, n.id DESC
         LIMIT %s OFFSET %s

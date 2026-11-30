@@ -1,5 +1,6 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+import { experiments, ExperimentResults } from './ExperimentResults.jsx'
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York',
@@ -21,7 +22,7 @@ function sourceLink(value) {
   }
 }
 
-function Article({ article }) {
+function Article({ article, experiment, setExperiment }) {
   const [expanded, setExpanded] = useState(false)
   const url = sourceLink(article.url)
   const summary = article.summary?.trim().replace(/\s+/g, ' ')
@@ -46,19 +47,34 @@ function Article({ article }) {
         {url && <a href={url} target="_blank" rel="noreferrer">Original article</a>}
       </div>
       <section className="results" aria-label="Historical SOA">
-        <h3>Historical SOA <span>Experiment A</span></h3>
-        {article.prediction ? (
-            <dl>
-              <div><dt>Predicted</dt><dd>{article.prediction.predicted_soa.toFixed(3)}</dd></div>
-              <div><dt>Observed</dt><dd>{article.prediction.observed_soa.toFixed(3)}</dd></div>
-            </dl>
-        ) : <p className="meta">No prediction available.</p>}
+        <div className="experiment-heading">
+          <h3>Historical SOA</h3>
+          <label>Experiment
+            <select value={experiment} onChange={event => setExperiment(event.target.value)}>
+              {experiments.map(name => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        <ExperimentResults article={article} names={[experiment]} />
+        <a href="#compare">Compare all four experiments</a>
       </section>
     </article>
   )
 }
 
 function App() {
+  const [compare, setCompare] = useState(window.location.hash === '#compare')
+  const [experiment, setExperiment] = useState('A')
+
+  useEffect(() => {
+    function syncPage() {
+      setCompare(window.location.hash === '#compare')
+    }
+
+    window.addEventListener('hashchange', syncPage)
+    return () => window.removeEventListener('hashchange', syncPage)
+  }, [])
+
   const [search, setSearch] = useState('')
   const [request, setRequest] = useState({ q: '', offset: 0 })
   const [state, setState] = useState({ loading: true })
@@ -94,7 +110,13 @@ function App() {
     <>
       <main>
         <div className="intro">
-          <h1>Market Latency</h1>
+          <div>
+            <h1>{compare ? 'Compare experiments' : 'Market Latency'}</h1>
+            <nav className="view-nav" aria-label="Views">
+              <a href="#news" aria-current={!compare ? 'page' : undefined}>News</a>
+              <a href="#compare" aria-current={compare ? 'page' : undefined}>Compare</a>
+            </nav>
+          </div>
           <form onSubmit={event => { event.preventDefault(); loadPage(search.trim(), 0) }}>
             <div className="search">
               <input aria-label="Search news headlines" type="search" value={search} maxLength={160}
@@ -108,7 +130,15 @@ function App() {
         {state.articles && articles.length === 0 && <p role="status">No matching articles.</p>}
         {selected && (
           <div className="layout">
-            <Article key={selected.article_id} article={selected} />
+            {compare ? (
+              <section className="article compare" aria-label="Compare all experiments">
+                <h2>{selected.headline}</h2>
+                <ExperimentResults article={selected} names={experiments} />
+              </section>
+            ) : (
+              <Article key={selected.article_id} article={selected}
+                experiment={experiment} setExperiment={setExperiment} />
+            )}
             <section className="news">
               <h2>News articles</h2>
               <ul>
